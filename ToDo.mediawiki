@@ -30,6 +30,9 @@ Currently the NVMr drives are invisible to the <code>nvmecontrol(8)</code> utili
 
 This effort would require multiple passes to support the sub-commands that <code>nvmecontrol(8)</code> supports.
 
+==Get nda working/validated==
+The nda block device has not been tested with the NVMr driver.  I've had some difficulty getting it to work with regular NVMe drives that I have, and so have been putting it off.
+
 =Smaller work=
 Work in this category should not take more than a week or two to complete
 
