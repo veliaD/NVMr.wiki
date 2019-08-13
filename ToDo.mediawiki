@@ -1,0 +1,47 @@
+=Introduction=
+This page captures the work that remains to be done as part of getting the NVMeoF (NVMf) complete
+
+=Major work that needs to be done=
+Work larger than a week's worth of design/coding.
+
+==Multipathing==
+Multipathing refers to the mechanism by which a host has multiple pathways to get to a storage target, and is able to workout that the devices that it sees at the end of different paths are the same.  Support for multipathing typically involves having drives have a unique ID that is independent of the path to get to it, and the storage stack on the host being aware of and looking for this feature to dealias drives.
+
+The NVMe stack in FreeBSD doesn't have any support for multipathing in FreeBSD 12.  Support for this feature would have to introduced in one or both of the block device drivers: nvd or nda.
+
+==Clearer NVMf vs NVMp, and NVMr layering==
+The NVMe stack in FreeBSD 12 is monolithic.  It will have to be separated into a transport agnostic NVMe layer and a transport specific PCIe and Fabrics layer.  The NVMe over Fabrics layer will have to be separated out into an RDMA, TCP and Fibre-Channel layer.
+
+As part of writing the NVMr module (nvmrdma) I've split some of the structures and code-paths along the lines described above, enough to get IO working to both PCIe and Fabrics reachable NVMe drives on the same host.  This will have to be formalized in cleaner layers.
+
+===Redo the nvd, NVMp, NVMr and NVMe interaction to use newbus===
+Feedback from CMeyer is that once the stack has layers created in them the NVMr and NVMp modules should attach to the NVMe stack using newbus.  Ditto for the block drivers nvd and nda attaching to NVMe.
+
+===Rename NVMp routines to include an identifying prefix===
+This will help identify the PCIe specific routines from the generic NVMe routines
+
+==Introduce configurable logging==
+It would be nice to turn up logging for a certain sub-system (such as registration) selectively.  CMeyer suggests porting ILOG from Isilon, though that might be a heavier lift than something NVMe specific.
+
+==nvmecontrol==
+The FreeBSD utility <code>nvmecontrol(8)</code> allows dumping log pages and other information about a drive.  It also allows an administrator to query the NVMe stack about the devices the stack is aware of et al.
+
+Currently the NVMr drives are invisible to the <code>nvmecontrol(8)</code> utility or error out attempts to retrieve information if NVMr drive device paths are passed in.
+
+This effort would require multiple passes to support the sub-commands that <code>nvmecontrol(8)</code> supports.
+
+=Smaller work=
+Work in this category should not take more than a week or two to complete
+
+==KATO support==
+KATO support is needed for both the the NVMf host and target to reclaim system resources when the other goes away.
+
+==Improve performance of the host stack==
+===Inline write data===
+NVMf allows inlining write-data with the write-request instead of the NVMf target having to RDMA the write-data over in a subsequent operation.
+
+==Fix global counter update in nvd==
+This was identified during the NVMr work but CMeyer had some suggestions on how to do it cleanly
+
+==Validate use of <code>epoch(9)</code> and <code>atomic(9)</code> in NVMr controller life-cycle logic==
+The use of <code>epoch(9)</code> to avoid using locks on controllers when queuing IO to queues in them needs to be validated.
